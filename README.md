@@ -2,7 +2,7 @@
 
 A **Lacuna-style scholarly knowledge graph and Model Context Protocol (MCP) server** built for **blockchain developers, protocol engineers, security auditors, DeFi researchers, and AI coding agents**.
 
-Curated from **OpenAlex**, **OpenAIRE Graph**, **IACR Cryptology ePrint Archive**, **arXiv**, and **DOAJ**, the corpus contains **160,547 vetted scholarly papers** spanning consensus & BFT, zero-knowledge proofs (`zkp`), smart contract security (`smart-contracts`), DeFi (`defi`), MEV (`mev`), Layer-2 scaling (`layer2`), post-quantum cryptography (`cryptography`), privacy (`privacy`), cross-chain interoperability (`interoperability`), identity/governance (`identity-governance`), and P2P networking (`p2p-networking`) — strictly gated to exclude predatory paper-mills, retracted articles, and unreviewed spam.
+Curated from **OpenAlex**, **OpenAIRE Graph**, **IACR Cryptology ePrint Archive**, **arXiv**, and **DOAJ**, the corpus contains **165,588 vetted scholarly papers** spanning consensus & BFT, zero-knowledge proofs (`zkp`), smart contract security (`smart-contracts`), DeFi (`defi`), MEV (`mev`), Layer-2 scaling (`layer2`), post-quantum cryptography (`cryptography`), privacy (`privacy`), cross-chain interoperability (`interoperability`), identity/governance (`identity-governance`), and P2P networking (`p2p-networking`) — strictly gated to exclude predatory paper-mills, retracted articles, and unreviewed spam.
 
 ---
 
@@ -12,7 +12,7 @@ Curated from **OpenAlex**, **OpenAIRE Graph**, **IACR Cryptology ePrint Archive*
   - `search_blockchain`: Hybrid lexical **SQLite FTS5 BM25** + **384-d dense vector semantic search** + reputation scoring across papers, direction clusters, codebases, authors, venues, and institutions, with filtering by `category`, `date_from`/`date_to`, `venue`, `author_id`, `min_citations`, and `has_code`.
   - `get_paper`: Resolve internal `bcp_...` IDs, OpenAlex IDs, DOIs, arXiv IDs/URLs, or IACR ePrint IDs/URLs (`context`, `full`, `preview`, `concepts`, `neighbors`, and live paged `fulltext` via arXiv HTML / OA & IACR PDF extraction).
   - `get_paper_citations`: Trace in-corpus foundational references (`references`) and follow-up works (`cited_by`).
-  - `get_direction` & `get_direction_papers`: Inspect **573** semantic research direction clusters with key authors, venues, summaries, and adjacent directions.
+  - `get_direction` & `get_direction_papers`: Inspect **578** semantic research direction clusters with key authors, venues, summaries, and adjacent directions.
   - `get_resource`: Map GitHub repositories back to their introducing and citing research papers.
   - `get_author_context`, `get_author_papers`, `get_author_directions`, `get_author_neighbors`, `get_venue_context`, `get_institution_context`, `get_institution_authors`, `get_corpus_overview`.
 - **4 MCP Resources:**

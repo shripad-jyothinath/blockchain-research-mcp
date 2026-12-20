@@ -343,7 +343,7 @@ async def harvest_openalex_2025_2026(
                 if sid:
                     source_ids.add(sid.split("/")[-1])
             await src_cache.ensure_sources(client, limiter, source_ids, mailto, budget)
-            insert_openalex_batch(conn, dedup, results, src_cache, "oa_2025_2026", stats)
+            insert_openalex_batch(conn, dedup, results, "oa_2025_2026", src_cache, None, stats)
             cursor = (data.get("meta") or {}).get("next_cursor")
             if p % 10 == 0:
                 print(f"[OpenAlex:{sname}] page={p} | total={conn.execute('SELECT COUNT(*) FROM papers').fetchone()[0]}", flush=True)

@@ -1,6 +1,6 @@
 # Agent Instructions — Blockchain Research MCP
 
-This repository provides a **read-only MCP knowledge graph** over **160,547+ vetted blockchain, cryptography, DeFi, MEV, consensus, ZKP, and smart-contract papers**.
+This repository provides a **read-only MCP knowledge graph** over **165,588+ vetted blockchain, cryptography, DeFi, MEV, consensus, ZKP, and smart-contract papers**.
 
 ## Preferred MCP Workflow
 1. **Discovery:** Call `search_blockchain` first (`search_type="paper" | "cluster" | "resource" | "author" | "venue" | "institution"`). Use `category` filters (`zkp`, `consensus`, `smart-contracts`, `defi`, `mev`, `layer2`, `security`, `privacy`, `cryptography`, `interoperability`, `identity-governance`, `p2p-networking`) to stay high-signal.

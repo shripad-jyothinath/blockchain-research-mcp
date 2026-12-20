@@ -271,26 +271,43 @@ class DedupIndex:
     def __init__(self, conn: sqlite3.Connection):
         self.dois: set[str] = set()
         self.arxivs: set[str] = set()
+        self.iacrs: set[str] = set()
         self.titles: set[str] = set()
-        for r in conn.execute("SELECT doi, arxiv_id, title FROM papers"):
+        for r in conn.execute("SELECT doi, arxiv_id, iacr_id, title FROM papers"):
             if r["doi"]:
                 self.dois.add(r["doi"].lower())
             if r["arxiv_id"]:
                 self.arxivs.add(r["arxiv_id"].lower())
+            if r["iacr_id"]:
+                self.iacrs.add(r["iacr_id"].lower())
             tk = normalize_title_key(r["title"])
             if tk:
                 self.titles.add(tk)
 
-    def seen_or_add(self, doi: str | None, arxiv_id: str | None, title: str) -> bool:
+    def seen_or_add(
+        self,
+        doi: str | None,
+        arxiv_id: str | None,
+        title: str,
+        iacr_id: str | None = None,
+    ) -> bool:
         d = doi.lower() if doi else None
         a = arxiv_id.lower() if arxiv_id else None
+        i = iacr_id.lower() if iacr_id else None
         tk = normalize_title_key(title)
-        if (d and d in self.dois) or (a and a in self.arxivs) or (tk and tk in self.titles):
+        if (
+            (d and d in self.dois)
+            or (a and a in self.arxivs)
+            or (i and i in self.iacrs)
+            or (tk and tk in self.titles)
+        ):
             return True
         if d:
             self.dois.add(d)
         if a:
             self.arxivs.add(a)
+        if i:
+            self.iacrs.add(i)
         if tk:
             self.titles.add(tk)
         return False
