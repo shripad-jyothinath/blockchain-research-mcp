@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "blockchain-research": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/shripad-jyothinath/blockchain-research-mcp.git",
+        "blockchain-research-mcp"
+      ]
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "blockchain-research": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/shripad-jyothinath/blockchain-research-mcp.git",
+        "blockchain-research-mcp"
+      ]
+    }
+  }
+}

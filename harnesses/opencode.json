@@ -1,0 +1,17 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "blockchain-research": {
+        "type": "local",
+        "command": [
+          "uvx",
+          "--from",
+          "git+https://github.com/shripad-jyothinath/blockchain-research-mcp.git",
+          "blockchain-research-mcp"
+        ],
+        "protocol": "legacy"
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "blockchain-research-mcp",
+  "displayName": "Blockchain Research",
+  "version": "0.1.0",
+  "description": "Search a curated 160k+ knowledge graph of reputed blockchain, cryptography, consensus, smart contract, DeFi, and Layer-2 research papers, directions, authors, venues, citation graphs, and code resources.",
+  "author": {
+    "name": "Shripad",
+    "url": "https://github.com/shripad-jyothinath"
+  },
+  "homepage": "https://github.com/shripad-jyothinath/blockchain-research-mcp",
+  "repository": "https://github.com/shripad-jyothinath/blockchain-research-mcp",
+  "suggestedPrompts": [
+    "Find seminal and recent papers on proposer-builder separation and MEV mitigation",
+    "Trace Groth16, PLONK, and Halo2 folding schemes via citations and linked code repositories",
+    "What are the latest Nov-Dec 2026 papers on x402 agentic payments and wallet security?",
+    "What are the main research directions and top venues for EVM smart contract formal verification?"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "blockchain-research": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--quiet", "blockchain-research-mcp"]
+    }
+  }
+}
