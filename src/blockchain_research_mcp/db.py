@@ -220,6 +220,8 @@ class CorpusStore:
         return self._conn
 
     def has_vectors(self) -> bool:
+        if self.config.disable_vectors:
+            return False
         return self.config.embeddings_path.exists() and self.config.paper_ids_path.exists()
 
     def load_vectors(self) -> tuple[np.ndarray, list[str], dict[str, int]]:

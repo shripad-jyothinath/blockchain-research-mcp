@@ -183,24 +183,27 @@ BLOCKCHAIN_DOMAIN_RE = re.compile(
     r"cryptographic protocol\w*|cryptographic primitive\w*|ring signature\w*|confidential transaction\w*|"
     r"tornado cash|stealth address\w*|account abstraction|"
     r"decentralized identity|self[- ]sovereign identity|verifiable credential\w*|sybil attack\w*|eclipse attack\w*|"
-    r"tokenomics|web3|web 3\.0|cbdc|central bank digital currency|digital currency|libp2p|gossipsub"
+    r"tokenomics|web3|web 3\.0|cbdc|central bank digital currency|digital currency|libp2p|gossipsub|"
+    r"x402|a402|erc[- ]?8004|eip[- ]?7702|eip[- ]?4844|eip[- ]?7623|eip[- ]?7825|agentic payment\w*|agent commerce|"
+    r"bitvm\w*|risc0|sp1|jolt|plonky\w*|circom|noir|ml[- ]?dsa|ml[- ]?kem|slh[- ]?dsa|fn[- ]?dsa|"
+    r"dilithium|kyber|falcon|layerzero|wormhole|hyperlane|axelar|agentbank|flashbots"
     r")\b",
     re.I,
 )
 
 # Subdomain taxonomy tags for developer filtering (strict word boundaries!)
 CATEGORY_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("zkp", re.compile(r"\b(?:zero[- ]knowledge|zk[- ]?snark\w*|zk[- ]?stark\w*|zk[- ]?vm|zkp|plonk|groth16|bulletproof\w*|halo2|kzg|lookup argument\w*|folding scheme\w*|polynomial commitment\w*|arithmetic circuit\w*|r1cs|verifiable computation)\b", re.I)),
+    ("zkp", re.compile(r"\b(?:zero[- ]knowledge|zk[- ]?snark\w*|zk[- ]?stark\w*|zk[- ]?vm|zkp|plonk\w*|groth16|bulletproof\w*|halo2|kzg|lookup argument\w*|folding scheme\w*|polynomial commitment\w*|arithmetic circuit\w*|r1cs|verifiable computation|sp1|jolt|risc0|circom|noir)\b", re.I)),
     ("consensus", re.compile(r"\b(?:byzantine fault\w*|pbft|hotstuff|tendermint|nakamoto|proof[- ]of[- ]stake|proof[- ]of[- ]work|proof[- ]of[- ]authority|consensus protocol\w*|distributed consensus|dag[- ]bft|finality|bft|state machine replication|verifiable random function\w*|vrf|vdf|raft|paxos)\b", re.I)),
-    ("smart-contracts", re.compile(r"\b(?:smart contract\w*|solidity|ethereum virtual machine|evm|vyper|move language|bytecode|reentrancy|static analysis|symbolic execution|fuzzing|formal verification|gas optimization|vulnerability detection|slither|mythril|securify)\b", re.I)),
-    ("defi", re.compile(r"\b(?:decentralized finance|defi|automated market maker\w*|amm|cfmm|uniswap|stablecoin\w*|flash loan\w*|liquidity pool\w*|lending protocol\w*|decentralized exchange\w*|dex|yield farming|impermanent loss|chainlink|liquidation)\b", re.I)),
-    ("mev", re.compile(r"\b(?:maximal extractable value|miner extractable value|mev|proposer[- ]builder|pbs|front[- ]running|sandwich attack\w*|arbitrage|mempool|eip[- ]?1559|fee market\w*|transaction ordering|order flow)\b", re.I)),
-    ("layer2", re.compile(r"\b(?:layer[- ]?2|rollup\w*|optimistic rollup\w*|zk[- ]?rollup\w*|fraud proof\w*|validity proof\w*|state channel\w*|payment channel\w*|lightning network|plasma|sidechain\w*|data availability|sharding|proto[- ]danksharding|scalability)\b", re.I)),
+    ("smart-contracts", re.compile(r"\b(?:smart contract\w*|solidity|ethereum virtual machine|evm|vyper|move language|bytecode|reentrancy|static analysis|symbolic execution|fuzzing|formal verification|gas optimization|vulnerability detection|slither|mythril|securify|eip[- ]?7702|erc[- ]?4337|erc[- ]?8004)\b", re.I)),
+    ("defi", re.compile(r"\b(?:decentralized finance|defi|automated market maker\w*|amm|cfmm|uniswap|stablecoin\w*|flash loan\w*|liquidity pool\w*|lending protocol\w*|decentralized exchange\w*|dex|yield farming|impermanent loss|chainlink|liquidation|x402|a402|agentbank|agentic payment\w*)\b", re.I)),
+    ("mev", re.compile(r"\b(?:maximal extractable value|miner extractable value|mev|proposer[- ]builder|pbs|front[- ]running|sandwich attack\w*|arbitrage|mempool|eip[- ]?1559|fee market\w*|transaction ordering|order flow|flashbots)\b", re.I)),
+    ("layer2", re.compile(r"\b(?:layer[- ]?2|rollup\w*|optimistic rollup\w*|zk[- ]?rollup\w*|fraud proof\w*|validity proof\w*|state channel\w*|payment channel\w*|lightning network|plasma|sidechain\w*|data availability|sharding|proto[- ]danksharding|eip[- ]?4844|bitvm\w*|scalability)\b", re.I)),
     ("security", re.compile(r"\b(?:vulnerability|exploit\w*|51% attack|double[- ]spend\w*|selfish mining|sybil|eclipse attack\w*|security audit\w*|anomaly detection|phishing|rug pull\w*|ponzi|honeypot\w*|malware|fraud detection)\b", re.I)),
     ("privacy", re.compile(r"\b(?:privacy[- ]preserving|anonymous|anonymity|ring signature\w*|confidential transaction\w*|mixer|tornado cash|mimblewimble|stealth address\w*|unlinkability|monero|zcash|zerocash|differential privacy)\b", re.I)),
-    ("cryptography", re.compile(r"\b(?:threshold signature\w*|distributed key generation|dkg|bls signature\w*|ecdsa|schnorr|multi[- ]party computation|mpc|homomorphic encryption|fhe|post[- ]quantum|lattice[- ]based|bilinear pairing\w*|elliptic curve|merkle|verkle|commitment scheme\w*|oblivious transfer)\b", re.I)),
-    ("interoperability", re.compile(r"\b(?:cross[- ]chain|interoperability|blockchain bridge\w*|atomic swap\w*|htlc|hashed timelock|light client\w*|ibc|relay chain\w*|polkadot|cosmos)\b", re.I)),
-    ("identity-governance", re.compile(r"\b(?:decentralized identity|self[- ]sovereign|verifiable credential\w*|dao|decentralized autonomous|quadratic voting|tokenomics|incentive mechanism\w*|account abstraction|erc[- ]?4337)\b", re.I)),
+    ("cryptography", re.compile(r"\b(?:threshold signature\w*|distributed key generation|dkg|bls signature\w*|ecdsa|schnorr|multi[- ]party computation|mpc|homomorphic encryption|fhe|post[- ]quantum|lattice[- ]based|bilinear pairing\w*|elliptic curve|merkle|verkle|commitment scheme\w*|oblivious transfer|ml[- ]?dsa|ml[- ]?kem|slh[- ]?dsa|fn[- ]?dsa|dilithium|kyber|falcon)\b", re.I)),
+    ("interoperability", re.compile(r"\b(?:cross[- ]chain|interoperability|blockchain bridge\w*|atomic swap\w*|htlc|hashed timelock|light client\w*|ibc|relay chain\w*|polkadot|cosmos|layerzero|wormhole|hyperlane|axelar)\b", re.I)),
+    ("identity-governance", re.compile(r"\b(?:decentralized identity|self[- ]sovereign|verifiable credential\w*|dao|decentralized autonomous|quadratic voting|tokenomics|incentive mechanism\w*|account abstraction|erc[- ]?4337|erc[- ]?8004|eip[- ]?7702)\b", re.I)),
     ("p2p-networking", re.compile(r"\b(?:peer[- ]to[- ]peer|p2p|gossip\w*|libp2p|block propagation|network topology|compact block\w*|mempool sync|erlay)\b", re.I)),
 ]
 

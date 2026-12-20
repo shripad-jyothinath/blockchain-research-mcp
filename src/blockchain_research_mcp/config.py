@@ -50,6 +50,7 @@ class RuntimeConfig:
     user_agent: str
     openalex_mailto: str
     log_level: str
+    disable_vectors: bool = False
 
 
 def load_config() -> RuntimeConfig:
@@ -66,6 +67,9 @@ def load_config() -> RuntimeConfig:
         os.environ.get("BLOCKCHAIN_MCP_PDF_CACHE_DIR", str(data_dir / "pdf_cache"))
     ).expanduser().resolve()
 
+    disable_vec_raw = os.environ.get("BLOCKCHAIN_MCP_DISABLE_VECTORS", "").strip().lower()
+    disable_vectors = disable_vec_raw in {"1", "true", "yes", "on"}
+
     return RuntimeConfig(
         data_dir=data_dir,
         db_path=db_path,
@@ -80,4 +84,5 @@ def load_config() -> RuntimeConfig:
         ),
         openalex_mailto=os.environ.get("OPENALEX_MAILTO", "research@blockchain-mcp.org"),
         log_level=os.environ.get("BLOCKCHAIN_MCP_LOG_LEVEL", "WARNING").upper(),
+        disable_vectors=disable_vectors,
     )

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: blockchain-research-mcp
+    runtime: docker
+    plan: free
+    envVars:
+      - key: BLOCKCHAIN_MCP_AUTO_DOWNLOAD
+        value: "1"
+      - key: BLOCKCHAIN_MCP_DISABLE_VECTORS
+        value: "1"
+      - key: BLOCKCHAIN_MCP_DATA_DIR
+        value: "/data"
+    healthCheckPath: /health

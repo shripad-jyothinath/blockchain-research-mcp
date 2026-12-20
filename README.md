@@ -47,6 +47,42 @@ uvx --from git+https://github.com/shripad-jyothinath/blockchain-research-mcp.git
 
 Or configure specific harnesses only: `--install-harness claude-code antigravity opencode`.
 
+### Option 2: Zero-Download Hosted Server (`$0` Remote Streamable HTTP)
+
+Don't want every teammate or user downloading the `~388 MB` corpus locally? Deploy once using the included `Dockerfile` / `render.yaml` with `--transport streamable-http`, then connect from any coding harness using **just a URL**:
+
+| Hosting Option | Free Tier Specs | Recommended Mode | Notes |
+| :--- | :--- | :--- | :--- |
+| **Oracle Cloud Always Free (`ARM Ampere`)** | **2 OCPUs · 12 GB RAM · 200 GB disk** | Full Hybrid (**BM25 + Semantic Vectors**, `~499 MB` RSS) | Best `24/7` never-sleeps free server (`$0/mo`; card verification required at signup) |
+| **Cloudflare Tunnel (`cloudflared`)** | Your local hardware (`$0`) | Full Hybrid (**BM25 + Semantic Vectors**) | Instant zero-cloud setup exposing `http://127.0.0.1:8000/mcp` at an HTTPS URL |
+| **Koyeb Free / Render Free (`render.yaml`)** | **512 MB RAM** (`2 GB` disk on Koyeb) | **BM25 + Graph Mode** (`BLOCKCHAIN_MCP_DISABLE_VECTORS=1`, `~90 MB` RSS) | Sleeps when idle; wakes on incoming HTTP requests (`388 MB` tarball fetched cleanly at startup) |
+| **Google Cloud Run (`Always Free`)** | **360k GiB-s/mo** + **2M reqs/mo** | Full Hybrid (`1–2 GiB`) or `~90 MB` BM25 mode | Scales to `0` on idle cleanly |
+
+Once deployed at `https://<your-hosted-url>/mcp`, anyone connects in one command with **zero local storage**:
+
+```bash
+# Claude Code
+claude mcp add --transport http blockchain-research https://<your-hosted-url>/mcp
+
+# OpenCode
+opencode mcp add blockchain-research --url https://<your-hosted-url>/mcp
+
+# Codex
+codex mcp add blockchain-research --url https://<your-hosted-url>/mcp
+```
+
+Or in Antigravity (`~/.gemini/config/mcp_config.json`) / Cursor:
+
+```json
+{
+  "mcpServers": {
+    "blockchain-research": {
+      "url": "https://<your-hosted-url>/mcp"
+    }
+  }
+}
+```
+
 ---
 
 ## Harness-by-Harness Setup

@@ -5,11 +5,14 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator
 
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import ToolAnnotations
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 
 from . import tools as impl
 from .config import RuntimeConfig, load_config
@@ -399,17 +402,45 @@ def create_mcp(
             f"3. Summarize primary research directions, top-cited papers, flagship venues, and active collaborators."
         )
 
+    @mcp.custom_route("/health", methods=["GET"])
+    async def health_check(_request: Request) -> JSONResponse:
+        return JSONResponse(
+            {
+                "status": "ok",
+                "server": "blockchain-research",
+                "db_present": cfg.db_path.exists(),
+                "vectors_enabled": (not cfg.disable_vectors) and cfg.embeddings_path.exists(),
+            }
+        )
+
     return mcp
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Blockchain Research MCP server.")
-    parser.add_argument("--transport", choices=["stdio", "streamable-http", "sse"], default="stdio")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument(
+        "--transport",
+        choices=["stdio", "streamable-http", "sse"],
+        default=os.environ.get("BLOCKCHAIN_MCP_TRANSPORT", "stdio"),
+    )
+    parser.add_argument("--host", default=os.environ.get("BLOCKCHAIN_MCP_HOST", "127.0.0.1"))
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")))
+    parser.add_argument(
+        "--auto-download",
+        action="store_true",
+        default=os.environ.get("BLOCKCHAIN_MCP_AUTO_DOWNLOAD", "").strip().lower() in {"1", "true", "yes"},
+        help="Automatically download the prebuilt GitHub Release corpus if missing.",
+    )
     args = parser.parse_args()
 
-    server = create_mcp(host=args.host, port=args.port)
+    cfg = load_config()
+    if args.auto_download and not cfg.db_path.exists():
+        from .setup_cli import download_release_data
+
+        download_release_data(data_dir=cfg.data_dir)
+        cfg = load_config()
+
+    server = create_mcp(cfg, host=args.host, port=args.port)
     if args.transport == "stdio":
         server.run(transport="stdio")
     elif args.transport == "streamable-http":

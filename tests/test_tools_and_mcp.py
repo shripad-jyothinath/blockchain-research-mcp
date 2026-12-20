@@ -327,3 +327,29 @@ def test_setup_cli_harness_installers(tmp_path: Path, monkeypatch: pytest.Monkey
     codex_toml_2 = (tmp_path / ".codex" / "config.toml").read_text(encoding="utf-8")
     assert codex_toml_2.count("[mcp_servers.blockchain-research]") == 1
 
+
+def test_disable_vectors_mode_and_health_route(sample_store: CorpusStore, monkeypatch: pytest.MonkeyPatch):
+    from starlette.testclient import TestClient
+    from blockchain_research_mcp.config import load_config
+    from blockchain_research_mcp.server import create_mcp
+
+    monkeypatch.setenv("BLOCKCHAIN_MCP_DATA_DIR", str(sample_store.config.data_dir))
+    monkeypatch.setenv("BLOCKCHAIN_MCP_DB_PATH", str(sample_store.config.db_path))
+    monkeypatch.setenv("BLOCKCHAIN_MCP_EMBEDDINGS_PATH", str(sample_store.config.embeddings_path))
+    monkeypatch.setenv("BLOCKCHAIN_MCP_PAPER_IDS_PATH", str(sample_store.config.paper_ids_path))
+    monkeypatch.setenv("BLOCKCHAIN_MCP_DISABLE_VECTORS", "1")
+
+    cfg = load_config()
+    assert cfg.disable_vectors is True
+    low_mem_store = CorpusStore(cfg)
+    assert low_mem_store.has_vectors() is False
+    res = tools.search_blockchain(low_mem_store, query="HotStuff", search_type="paper", limit=3)
+    assert res["total_results"] >= 1
+    low_mem_store.close()
+
+    srv = create_mcp(cfg, host="0.0.0.0", port=8000)
+    with TestClient(srv.streamable_http_app(), headers={"Host": "example.koyeb.app"}) as client:
+        health = client.get("/health")
+        assert health.status_code == 200
+        assert health.json()["vectors_enabled"] is False
+
