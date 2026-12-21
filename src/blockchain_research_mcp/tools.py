@@ -79,24 +79,32 @@ def _remote_paper_neighbors(
     if emb_row is None:
         return []
     qvec_blob = emb_row["embedding"]
-    rows = conn.execute(
+    cand_rows = conn.execute(
         """
-        SELECT p.*, vector_distance_cos(pv.embedding, ?) AS vec_dist
+        SELECT pv.paper_id AS paper_id, vector_distance_cos(pv.embedding, ?) AS dist
         FROM paper_vectors pv
-        JOIN papers p ON p.paper_id = pv.paper_id
-        WHERE p.paper_id != ?
-        ORDER BY vec_dist ASC
+        WHERE pv.paper_id != ?
+        ORDER BY dist ASC
         LIMIT ?
         """,
         (qvec_blob, pid, k + 10),
     ).fetchall()
+    cand_ids = [str(r["paper_id"]) for r in cand_rows]
+    dist_by_id = {str(r["paper_id"]): float(r["dist"]) for r in cand_rows}
+    if not cand_ids:
+        return []
+    ph = ",".join("?" for _ in cand_ids)
+    rows = {
+        str(r["paper_id"]): r
+        for r in conn.execute(f"SELECT * FROM papers WHERE paper_id IN ({ph})", cand_ids).fetchall()
+    }
     out: list[dict[str, Any]] = []
-    for r in rows:
-        cid = str(r["paper_id"])
-        if cid in seen:
+    for cid in cand_ids:
+        r = rows.get(cid)
+        if r is None or cid in seen:
             continue
         seen.add(cid)
-        item = _format_paper_row(r, score=1.0 - float(r["vec_dist"]))
+        item = _format_paper_row(r, score=1.0 - dist_by_id.get(cid, 0.0))
         item["relation"] = "semantic_neighbor"
         out.append(item)
         if len(out) >= k:
