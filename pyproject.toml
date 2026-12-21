@@ -18,6 +18,7 @@ dependencies = [
     "fastembed>=0.4.0",
     "pymupdf>=1.24.0",
     "scikit-learn>=1.5.0",
+    "libsql>=0.1.11",
 ]
 
 [project.urls]

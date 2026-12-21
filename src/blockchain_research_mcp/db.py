@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -192,19 +193,117 @@ def rebuild_fts(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+class _Row:
+    """sqlite3.Row-compatible row returned by remote libSQL queries."""
+
+    __slots__ = ("_values", "_columns", "_index")
+
+    def __init__(self, values: tuple[Any, ...], columns: tuple[str, ...]):
+        self._values = values
+        self._columns = columns
+        self._index = {name: i for i, name in enumerate(columns)}
+
+    def keys(self) -> list[str]:
+        return list(self._columns)
+
+    def __getitem__(self, key: str | int) -> Any:
+        if isinstance(key, str):
+            idx = self._index.get(key)
+            if idx is None:
+                raise IndexError(f"No item with that key: {key!r}")
+            return self._values[idx]
+        return self._values[key]
+
+    def __iter__(self):
+        return iter(self._values)
+
+    def __len__(self) -> int:
+        return len(self._values)
+
+    def __repr__(self) -> str:
+        return f"Row({dict(zip(self._columns, self._values))!r})"
+
+
+class _RemoteResult:
+    __slots__ = ("_rows",)
+
+    def __init__(self, rows: list[_Row]):
+        self._rows = rows
+
+    def fetchall(self) -> list[_Row]:
+        return list(self._rows)
+
+    def fetchone(self) -> _Row | None:
+        return self._rows[0] if self._rows else None
+
+    def __iter__(self):
+        return iter(self._rows)
+
+    def __len__(self) -> int:
+        return len(self._rows)
+
+
+class _RemoteConnection:
+    """Thin sqlite3.Connection-compatible wrapper over remote libSQL (Turso)."""
+
+    is_remote = True
+
+    def __init__(self, url: str, auth_token: str | None):
+        import libsql
+
+        self._conn = libsql.connect(url, auth_token=auth_token or "", _check_same_thread=False)
+        self._lock = threading.Lock()
+
+    def execute(self, sql: str, params: Any = ()) -> _RemoteResult:
+        args = tuple(params) if params is not None else ()
+        with self._lock:
+            cursor = self._conn.execute(sql, args)
+            raw_rows = cursor.fetchall() or []
+            description = cursor.description or ()
+        columns = tuple(d[0] for d in description)
+        return _RemoteResult([_Row(tuple(r), columns) for r in raw_rows])
+
+    def executemany(self, sql: str, seq: Any) -> None:
+        with self._lock:
+            self._conn.executemany(sql, seq)
+
+    def executescript(self, script: str) -> None:
+        with self._lock:
+            self._conn.executescript(script)
+
+    def commit(self) -> None:
+        with self._lock:
+            self._conn.commit()
+
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()
+
+
 class CorpusStore:
-    """Read-only runtime store used by MCP tools."""
+    """Read-only runtime store used by MCP tools (local SQLite or remote Turso libSQL)."""
 
     def __init__(self, config: RuntimeConfig):
         self.config = config
-        self._conn: sqlite3.Connection | None = None
+        self._conn: Any = None
         self._embeddings: np.ndarray | None = None
         self._paper_ids: list[str] | None = None
         self._paper_id_to_idx: dict[str, int] | None = None
         self._embedder: Any = None
+        self._remote_vectors_ok: bool | None = None
 
-    def get_conn(self) -> sqlite3.Connection:
+    @property
+    def is_remote(self) -> bool:
+        return bool(self.config.turso_database_url)
+
+    def get_conn(self) -> Any:
         if self._conn is None:
+            if self.is_remote:
+                url = self.config.turso_database_url
+                if url.startswith(("libsql://", "https://", "http://")) and not self.config.turso_auth_token:
+                    raise ValueError("TURSO_AUTH_TOKEN must be set when TURSO_DATABASE_URL is configured.")
+                self._conn = _RemoteConnection(url, self.config.turso_auth_token)
+                return self._conn
             if not self.config.db_path.exists():
                 raise FileNotFoundError(
                     f"Corpus database not found at {self.config.db_path}. "
@@ -222,9 +321,19 @@ class CorpusStore:
     def has_vectors(self) -> bool:
         if self.config.disable_vectors:
             return False
+        if self.is_remote:
+            if self._remote_vectors_ok is None:
+                try:
+                    self.get_conn().execute("SELECT 1 FROM paper_vectors LIMIT 1").fetchall()
+                    self._remote_vectors_ok = True
+                except Exception:
+                    self._remote_vectors_ok = False
+            return self._remote_vectors_ok
         return self.config.embeddings_path.exists() and self.config.paper_ids_path.exists()
 
     def load_vectors(self) -> tuple[np.ndarray, list[str], dict[str, int]]:
+        if self.is_remote:
+            raise RuntimeError("Local embedding arrays are unavailable in Turso mode; vectors live in the database.")
         if self._embeddings is None or self._paper_ids is None or self._paper_id_to_idx is None:
             self._embeddings = np.load(str(self.config.embeddings_path), mmap_mode="r")
             with open(self.config.paper_ids_path, "r", encoding="utf-8") as f:
@@ -235,7 +344,11 @@ class CorpusStore:
     def embed_query(self, query: str) -> np.ndarray:
         if self._embedder is None:
             from fastembed import TextEmbedding
-            self._embedder = TextEmbedding(model_name=self.config.embedding_model, threads=4)
+
+            kwargs: dict[str, Any] = {"model_name": self.config.embedding_model, "threads": 4}
+            if self.config.fastembed_cache_dir:
+                kwargs["cache_dir"] = self.config.fastembed_cache_dir
+            self._embedder = TextEmbedding(**kwargs)
         vec = next(self._embedder.embed([query]))
         arr = np.asarray(vec, dtype=np.float32)
         norm = np.linalg.norm(arr)
@@ -249,3 +362,4 @@ class CorpusStore:
             self._conn = None
         self._embeddings = None
         self._embedder = None
+        self._remote_vectors_ok = None

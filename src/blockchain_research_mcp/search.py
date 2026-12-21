@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import re
 import sqlite3
@@ -176,6 +177,52 @@ def _fts_paper_candidates(
     return [], 0
 
 
+def _semantic_paper_search_remote(
+    store: CorpusStore,
+    conn: sqlite3.Connection,
+    query: str,
+    filter_sql: str,
+    filter_params: list[Any],
+    limit: int,
+    offset: int,
+) -> tuple[list[tuple[sqlite3.Row, float]], int]:
+    qvec = store.embed_query(query)
+    qjson = json.dumps([float(x) for x in qvec.tolist()])
+    pool_k = min(1000, max(400, (limit + offset) * 12))
+    cand_rows = conn.execute(
+        """
+        SELECT pv.paper_id AS paper_id, vector_distance_cos(pv.embedding, vector32(?)) AS dist
+        FROM paper_vectors pv
+        ORDER BY dist ASC
+        LIMIT ?
+        """,
+        (qjson, pool_k),
+    ).fetchall()
+    if not cand_rows:
+        return [], 0
+
+    sim_by_id = {str(r["paper_id"]): 1.0 - float(r["dist"]) for r in cand_rows}
+    cand_ids = list(sim_by_id.keys())
+
+    rows: list[Any] = []
+    chunk = 400
+    for start in range(0, len(cand_ids), chunk):
+        part = cand_ids[start : start + chunk]
+        ph = ",".join("?" for _ in part)
+        rows.extend(
+            conn.execute(
+                f"SELECT * FROM papers p WHERE p.paper_id IN ({ph}) {filter_sql}",
+                [*part, *filter_params],
+            ).fetchall()
+        )
+    scored = sorted(
+        ((r, sim_by_id.get(str(r["paper_id"]), 0.0)) for r in rows),
+        key=lambda x: x[1],
+        reverse=True,
+    )
+    return scored[offset : offset + limit], len(scored)
+
+
 def _semantic_paper_search(
     store: CorpusStore,
     conn: sqlite3.Connection,
@@ -185,6 +232,8 @@ def _semantic_paper_search(
     limit: int,
     offset: int,
 ) -> tuple[list[tuple[sqlite3.Row, float]], int]:
+    if store.is_remote:
+        return _semantic_paper_search_remote(store, conn, query, filter_sql, filter_params, limit, offset)
     emb, paper_ids, _ = store.load_vectors()
     qvec = store.embed_query(query)
     # Chunked float16 -> float32 dot product over all corpus vectors

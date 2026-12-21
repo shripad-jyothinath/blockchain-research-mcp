@@ -3,11 +3,20 @@ services:
     name: blockchain-research-mcp
     runtime: docker
     plan: free
-    envVars:
-      - key: BLOCKCHAIN_MCP_AUTO_DOWNLOAD
-        value: "1"
-      - key: BLOCKCHAIN_MCP_DISABLE_VECTORS
-        value: "1"
-      - key: BLOCKCHAIN_MCP_DATA_DIR
-        value: "/data"
+    region: singapore
     healthCheckPath: /health
+    envVars:
+      - key: BLOCKCHAIN_MCP_TRANSPORT
+        value: streamable-http
+      - key: BLOCKCHAIN_MCP_HOST
+        value: 0.0.0.0
+      - key: BLOCKCHAIN_MCP_AUTO_DOWNLOAD
+        value: "0"
+      - key: BLOCKCHAIN_MCP_DISABLE_VECTORS
+        value: "0"
+      - key: BLOCKCHAIN_MCP_DATA_DIR
+        value: /data
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false

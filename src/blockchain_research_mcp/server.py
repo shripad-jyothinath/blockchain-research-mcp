@@ -404,12 +404,14 @@ def create_mcp(
 
     @mcp.custom_route("/health", methods=["GET"])
     async def health_check(_request: Request) -> JSONResponse:
+        remote = bool(cfg.turso_database_url)
         return JSONResponse(
             {
                 "status": "ok",
                 "server": "blockchain-research",
-                "db_present": cfg.db_path.exists(),
-                "vectors_enabled": (not cfg.disable_vectors) and cfg.embeddings_path.exists(),
+                "backend": "turso" if remote else "sqlite",
+                "db_present": remote or cfg.db_path.exists(),
+                "vectors_enabled": (not cfg.disable_vectors) and (remote or cfg.embeddings_path.exists()),
             }
         )
 
@@ -434,7 +436,7 @@ def main() -> None:
     args = parser.parse_args()
 
     cfg = load_config()
-    if args.auto_download and not cfg.db_path.exists():
+    if args.auto_download and not cfg.turso_database_url and not cfg.db_path.exists():
         from .setup_cli import download_release_data
 
         download_release_data(data_dir=cfg.data_dir)

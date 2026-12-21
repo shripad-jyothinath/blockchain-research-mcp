@@ -51,6 +51,10 @@ class RuntimeConfig:
     openalex_mailto: str
     log_level: str
     disable_vectors: bool = False
+    turso_database_url: str | None = None
+    turso_auth_token: str | None = None
+    turso_vector_index: str = "paper_vectors_vec_idx"
+    fastembed_cache_dir: str | None = None
 
 
 def load_config() -> RuntimeConfig:
@@ -70,6 +74,10 @@ def load_config() -> RuntimeConfig:
     disable_vec_raw = os.environ.get("BLOCKCHAIN_MCP_DISABLE_VECTORS", "").strip().lower()
     disable_vectors = disable_vec_raw in {"1", "true", "yes", "on"}
 
+    turso_database_url = os.environ.get("TURSO_DATABASE_URL", "").strip() or None
+    turso_auth_token = os.environ.get("TURSO_AUTH_TOKEN", "").strip() or None
+    fastembed_cache_dir = os.environ.get("BLOCKCHAIN_MCP_FASTEMBED_CACHE_DIR", "").strip() or None
+
     return RuntimeConfig(
         data_dir=data_dir,
         db_path=db_path,
@@ -85,4 +93,9 @@ def load_config() -> RuntimeConfig:
         openalex_mailto=os.environ.get("OPENALEX_MAILTO", "research@blockchain-mcp.org"),
         log_level=os.environ.get("BLOCKCHAIN_MCP_LOG_LEVEL", "WARNING").upper(),
         disable_vectors=disable_vectors,
+        turso_database_url=turso_database_url,
+        turso_auth_token=turso_auth_token,
+        turso_vector_index=os.environ.get("BLOCKCHAIN_MCP_TURSO_VECTOR_INDEX", "paper_vectors_vec_idx").strip()
+        or "paper_vectors_vec_idx",
+        fastembed_cache_dir=fastembed_cache_dir,
     )
