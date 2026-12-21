@@ -49,13 +49,62 @@ Or configure specific harnesses only: `--install-harness claude-code antigravity
 
 ### Option 2: Zero-Download Hosted Server (`$0` Remote Streamable HTTP)
 
-Don't want every teammate or user downloading the `~388 MB` corpus locally? Deploy once using the included `Dockerfile` / `render.yaml` with `--transport streamable-http`, then connect from any coding harness using **just a URL**:
+**Live hosted endpoint (no signup, no local storage):**
+
+```text
+https://blockchain-research-mcp.onrender.com/mcp
+```
+
+It serves the full **165,588-paper** corpus from **Turso Cloud** (libSQL, 5 GB free tier) with hybrid **FTS5 BM25 + 384-d semantic vector search**. The Render free instance sleeps after 15 minutes idle, so the first request after a quiet period takes ~50 seconds to wake. Health check: `curl https://blockchain-research-mcp.onrender.com/health`.
+
+Anyone connects in one command:
+
+```bash
+# Claude Code
+claude mcp add --transport http blockchain-research https://blockchain-research-mcp.onrender.com/mcp
+
+# OpenCode
+opencode mcp add blockchain-research --url https://blockchain-research-mcp.onrender.com/mcp
+
+# Codex
+codex mcp add blockchain-research --url https://blockchain-research-mcp.onrender.com/mcp
+```
+
+Or in Antigravity (`~/.gemini/config/mcp_config.json`) / Cursor:
+
+```json
+{
+  "mcpServers": {
+    "blockchain-research": {
+      "url": "https://blockchain-research-mcp.onrender.com/mcp"
+    }
+  }
+}
+```
+
+#### Deploy Your Own Hosted Instance (`$0` Turso + Render)
+
+The included `Dockerfile` + `render.yaml` deploy the streamable-HTTP server to Render's free 512 MB instance backed by a Turso libSQL database:
+
+```bash
+# 1. Build a Turso-ready SQLite file (adds a paper_vectors F32_BLOB(384) table from embeddings.f16.npy)
+uv run python -m blockchain_research_mcp.pipeline.export_turso --out data/turso_upload.db
+
+# 2. Create a Turso group + database and upload the file (requires the Turso CLI)
+turso group create blockchain-research --location aws-ap-southeast-1 --wait
+turso db create blockchain-research --group blockchain-research --from-file data/turso_upload.db --wait
+
+# 3. Create a read-only database token for the server
+turso db tokens create blockchain-research --read-only
+```
+
+Then create a Blueprint from this repository in Render (`render.yaml`), and set the two `sync: false` environment variables: `TURSO_DATABASE_URL` (`turso db show blockchain-research --url`) and `TURSO_AUTH_TOKEN`.
 
 | Hosting Option | Free Tier Specs | Recommended Mode | Notes |
 | :--- | :--- | :--- | :--- |
+| **Turso Cloud + Render Free (`render.yaml`)** | **5 GB DB** + **512 MB RAM** | Full Hybrid (**BM25 + Semantic Vectors** via Turso) | `24/7` free; Render sleeps after 15 min idle and wakes on HTTP requests |
 | **Oracle Cloud Always Free (`ARM Ampere`)** | **2 OCPUs · 12 GB RAM · 200 GB disk** | Full Hybrid (**BM25 + Semantic Vectors**, `~499 MB` RSS) | Best `24/7` never-sleeps free server (`$0/mo`; card verification required at signup) |
 | **Cloudflare Tunnel (`cloudflared`)** | Your local hardware (`$0`) | Full Hybrid (**BM25 + Semantic Vectors**) | Instant zero-cloud setup exposing `http://127.0.0.1:8000/mcp` at an HTTPS URL |
-| **Koyeb Free / Render Free (`render.yaml`)** | **512 MB RAM** (`2 GB` disk on Koyeb) | **BM25 + Graph Mode** (`BLOCKCHAIN_MCP_DISABLE_VECTORS=1`, `~90 MB` RSS) | Sleeps when idle; wakes on incoming HTTP requests (`388 MB` tarball fetched cleanly at startup) |
 | **Google Cloud Run (`Always Free`)** | **360k GiB-s/mo** + **2M reqs/mo** | Full Hybrid (`1–2 GiB`) or `~90 MB` BM25 mode | Scales to `0` on idle cleanly |
 
 Once deployed at `https://<your-hosted-url>/mcp`, anyone connects in one command with **zero local storage**:
